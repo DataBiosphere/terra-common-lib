@@ -8,15 +8,16 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
  * A test to verify that the human-readable-logging Spring Profile will disable the configuration of
@@ -24,13 +25,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
  * LoggingTest, except for the @ActiveProfiles annotation.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, classes = LoggingTestApplication.class)
+@AutoConfigureRestTestClient
 @ContextConfiguration(initializers = LoggingInitializer.class)
 @ActiveProfiles("human-readable-logging")
 @Tag("unit")
 @ExtendWith(OutputCaptureExtension.class)
 class HumanReadableLoggingTest {
 
-  @Autowired private TestRestTemplate testRestTemplate;
+  @Autowired private RestTestClient restTestClient;
   // Spy bean to allow us to mock out the RequestIdFilter ID generator.
   @MockitoSpyBean private RequestIdFilter requestIdFilter;
 
@@ -42,9 +44,9 @@ class HumanReadableLoggingTest {
 
   @Test
   void testRequestLogging(CapturedOutput capturedOutput) {
-    ResponseEntity<String> response =
-        testRestTemplate.getForEntity("/testRequestLogging", String.class);
-    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    EntityExchangeResult<String> response =
+        restTestClient.get().uri("/testRequestLogging").exchange().returnResult(String.class);
+    assertThat(response.getStatus().value()).isEqualTo(200);
 
     String allOutput = capturedOutput.getAll();
 

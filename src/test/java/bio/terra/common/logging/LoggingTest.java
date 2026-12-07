@@ -14,15 +14,16 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
  * Tests the functionality of the common logging package, including request ID generation and
@@ -38,6 +39,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
  * href="https://github.com/eugenp/tutorials/blob/master/spring-boot-modules/spring-boot-testing-2/src/test/java/com/baeldung/testloglevel/LogbackMultiProfileTestLogLevelIntegrationTest.java"/>
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, classes = LoggingTestApplication.class)
+@AutoConfigureRestTestClient
 @SpringJUnitConfig(
     // This is the simplest way to trigger LoggingInitializer from within this test. See
     // LoggingTestApplication for an example of how a real-world application would initialize the
@@ -50,7 +52,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 @Tag("unit")
 class LoggingTest {
 
-  @Autowired private TestRestTemplate testRestTemplate;
+  @Autowired private RestTestClient restTestClient;
   // Spy bean to allow us to mock out the RequestIdFilter ID generator.
   @MockitoSpyBean private RequestIdFilter requestIdFilter;
 
@@ -66,9 +68,9 @@ class LoggingTest {
 
   @Test
   void testRequestLogging(CapturedOutput capturedOutput) {
-    ResponseEntity<String> response =
-        testRestTemplate.getForEntity("/testRequestLogging", String.class);
-    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    EntityExchangeResult<String> response =
+        restTestClient.get().uri("/testRequestLogging").exchange().returnResult(String.class);
+    assertThat(response.getStatus().value()).isEqualTo(200);
 
     String line = lastLoggedLine(capturedOutput);
 
@@ -110,9 +112,9 @@ class LoggingTest {
    */
   @Test
   void testStructuredLogging(CapturedOutput capturedOutput) {
-    ResponseEntity<String> response =
-        testRestTemplate.getForEntity("/testStructuredLogging", String.class);
-    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    EntityExchangeResult<String> response =
+        restTestClient.get().uri("/testStructuredLogging").exchange().returnResult(String.class);
+    assertThat(response.getStatus().value()).isEqualTo(200);
 
     String[] lines = capturedOutput.getAll().split("\n");
     String event1 = getLogContainingMessage(lines, "Some event happened");
@@ -140,9 +142,9 @@ class LoggingTest {
 
   @Test
   void testAlertLogging(CapturedOutput capturedOutput) {
-    ResponseEntity<String> response =
-        testRestTemplate.getForEntity("/testAlertLogging", String.class);
-    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    EntityExchangeResult<String> response =
+        restTestClient.get().uri("/testAlertLogging").exchange().returnResult(String.class);
+    assertThat(response.getStatus().value()).isEqualTo(200);
     String[] lines = capturedOutput.getAll().split("\n");
     String logLine = getLogContainingMessage(lines, "test alert message");
     assertThat(logLine).isNotNull();
@@ -152,9 +154,13 @@ class LoggingTest {
 
   @Test
   void testAlertLoggingWithObject(CapturedOutput capturedOutput) {
-    ResponseEntity<String> response =
-        testRestTemplate.getForEntity("/testAlertLoggingWithObject", String.class);
-    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    EntityExchangeResult<String> response =
+        restTestClient
+            .get()
+            .uri("/testAlertLoggingWithObject")
+            .exchange()
+            .returnResult(String.class);
+    assertThat(response.getStatus().value()).isEqualTo(200);
 
     String[] lines = capturedOutput.getAll().split("\n");
     String logLine = getLogContainingMessage(lines, "test structured object alert message");

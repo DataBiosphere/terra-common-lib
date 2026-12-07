@@ -2,7 +2,7 @@ package bio.terra.common.tracing;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 
 /** A simple Spring Boot application for testing common tracing utilities. */
 @SpringBootApplication(

@@ -21,6 +21,8 @@ import java.net.URISyntaxException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -123,7 +125,7 @@ class RequestLoggingFilter implements Filter {
       map.put("query", queryString);
     }
 
-    map.put("headers", new ServletServerHttpRequest(request).getHeaders());
+    map.put("headers", toMap(new ServletServerHttpRequest(request).getHeaders()));
 
     if (request instanceof ContentCachingRequestWrapper) {
       ContentCachingRequestWrapper wrapper = (ContentCachingRequestWrapper) request;
@@ -147,7 +149,7 @@ class RequestLoggingFilter implements Filter {
     map.put("status", response.getStatus());
 
     HttpHeaders headers = new ServletServerHttpResponse(response).getHeaders();
-    map.put("headers", headers);
+    map.put("headers", toMap(headers));
 
     if (response instanceof ContentCachingResponseWrapper) {
       ContentCachingResponseWrapper wrapper = (ContentCachingResponseWrapper) response;
@@ -164,6 +166,13 @@ class RequestLoggingFilter implements Filter {
         new ObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(map));
   }
 
+  // Spring 7's HttpHeaders is no longer a Map, so Jackson would not serialize it as one.
+  private static Map<String, List<String>> toMap(HttpHeaders headers) {
+    Map<String, List<String>> map = new LinkedHashMap<>();
+    headers.forEach(map::put);
+    return map;
+  }
+
   /**
    * Returns a map of header key-value pairs from the input request. This takes only the first
    * header value for each key even though headers may contain multiple values. This is ultimately
@@ -176,7 +185,7 @@ class RequestLoggingFilter implements Filter {
    */
   private Map<String, String> getRequestHeaders(HttpServletRequest request) {
     HttpHeaders headers = new ServletServerHttpRequest(request).getHeaders();
-    return headers.entrySet().stream()
+    return headers.headerSet().stream()
         // Remove the "authorization" header, the "oidc_access_token" header populated by the proxy,
         // the "oauth2_claim_access_token" header and "cookie" header to avoid logging access
         // tokens.

@@ -10,7 +10,7 @@ plugins {
     id 'org.sonarqube' version '7.3.0.8198'
     id 'io.spring.dependency-management' version '1.1.7'
     // when updating spring boot version, check whether any changes are needed in the opentelemetry-bom version below
-    id 'org.springframework.boot' version '3.5.14'
+    id 'org.springframework.boot' version '4.2.0'
     id 'com.srcclr.gradle' version '3.1.12'
 }
 
@@ -20,9 +20,9 @@ project.ext {
     isCiServer = System.getenv().containsKey("CI")
 }
 
-// Override Spring Boot's managed Netty version to stay aligned with stairway-azure.
-// Upgrading to 4.2.15.Final fixes CVE-2026-45416.
-ext['netty.version'] = '4.2.15.Final'
+// Spring Boot 4 manages Liquibase 5, which has license and major feature changes.
+// Terra services stay on Liquibase 4.
+ext['liquibase.version'] = '4.33.0'
 
 // If true, search local repository (~/.m2/repository/) first for dependencies.
 def useMavenLocal = false
@@ -50,10 +50,11 @@ dependencies {
     implementation group: 'org.hashids', name: 'hashids', version: '1.0.3'
 
     // Spring
-    implementation group: 'org.springframework.retry', name: 'spring-retry'
+    // Spring Boot 4 no longer manages spring-retry's version
+    implementation group: 'org.springframework.retry', name: 'spring-retry', version: '2.0.13'
     implementation group: 'org.springframework.boot', name: 'spring-boot-autoconfigure'
     implementation group: 'org.springframework.boot', name: 'spring-boot-starter-data-jdbc'
-    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-web'
+    implementation group: 'org.springframework.boot', name: 'spring-boot-starter-webmvc'
     annotationProcessor group: 'org.springframework.boot', name: 'spring-boot-configuration-processor'
 
     // Misc. Services
@@ -97,7 +98,7 @@ dependencies {
     implementation group: 'ch.qos.logback.contrib', name: 'logback-jackson', version: '0.1.5'
 
     // OpenTelemetry dependencies:
-    implementation platform("io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.15.0-alpha")
+    implementation platform("io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha")
     // ... versioned by Spring Boot
     api 'io.opentelemetry:opentelemetry-api'
     implementation 'io.opentelemetry:opentelemetry-exporter-logging'
@@ -117,6 +118,7 @@ dependencies {
 
     // Testing
     testImplementation 'org.springframework:spring-aspects' // for tracing in tests
+    testImplementation 'org.springframework.boot:spring-boot-resttestclient'
     testImplementation('org.springframework.boot:spring-boot-starter-test') {
         exclude group: 'com.vaadin.external.google', module: 'android-json'
     }

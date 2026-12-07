@@ -1,8 +1,8 @@
 package bio.terra.common.retry.transaction;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.retry.annotation.EnableRetry;
 
 /** A simple Spring Boot application for testing transaction retries. */

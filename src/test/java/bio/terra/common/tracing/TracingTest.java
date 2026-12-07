@@ -10,27 +10,30 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 /** Tests the functionality of the common tracing package. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, classes = TracingTestApplication.class)
+@AutoConfigureRestTestClient
 // Use a properties file to set tracing properties.
 @ActiveProfiles("tracing-test")
 @Tag("unit")
 public class TracingTest {
 
-  @Autowired private TestRestTemplate testRestTemplate;
+  @Autowired private RestTestClient restTestClient;
   @Autowired private TracingTestController controller;
   @Autowired private TracedAnnotatedBean annotatedBean;
 
   @Test
   public void testRequestTracing() {
-    ResponseEntity<String> response = testRestTemplate.getForEntity("/foo/bar", String.class);
-    assertEquals(response.getStatusCode().value(), 200);
+    EntityExchangeResult<String> response =
+        restTestClient.get().uri("/foo/bar").exchange().returnResult(String.class);
+    assertEquals(response.getStatus().value(), 200);
     // This relies on the opentelemetry Span implementation used to build this package. Casting to
     // this
     // implementation allows us to inspect the attributes.
@@ -61,8 +64,9 @@ public class TracingTest {
 
   @Test
   public void testExcludedUrl() {
-    ResponseEntity<String> response = testRestTemplate.getForEntity("/dropme", String.class);
-    assertEquals(response.getStatusCode().value(), 200);
+    EntityExchangeResult<String> response =
+        restTestClient.get().uri("/dropme").exchange().returnResult(String.class);
+    assertEquals(response.getStatus().value(), 200);
     assertThat(controller.getLatestSpan().isRecording(), Matchers.is(false));
   }
 }
