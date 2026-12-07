@@ -6,7 +6,6 @@ import io.opentelemetry.sdk.metrics.data.AggregationTemporality;
 import io.opentelemetry.sdk.metrics.data.MetricData;
 import io.opentelemetry.sdk.metrics.export.MetricExporter;
 import java.util.Collection;
-import java.util.List;
 
 /** A test metric exporter that stores the last metrics it received. */
 public class TestMetricExporter implements MetricExporter {
@@ -14,7 +13,8 @@ public class TestMetricExporter implements MetricExporter {
 
   @Override
   public synchronized CompletableResultCode export(Collection<MetricData> metrics) {
-    lastMetrics = List.copyOf(metrics);
+    // The SDK also exports metrics about itself (otel.sdk.*), which the tests don't count.
+    lastMetrics = metrics.stream().filter(m -> !m.getName().startsWith("otel.sdk.")).toList();
     return CompletableResultCode.ofSuccess();
   }
 

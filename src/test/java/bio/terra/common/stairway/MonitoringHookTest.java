@@ -31,6 +31,9 @@ import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.metrics.SdkMeterProvider;
 import io.opentelemetry.sdk.metrics.data.MetricData;
 import io.opentelemetry.sdk.metrics.export.PeriodicMetricReader;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
+import io.opentelemetry.sdk.trace.export.SpanExporter;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +69,11 @@ public class MonitoringHookTest {
     var propagators = ContextPropagators.create(W3CTraceContextPropagator.getInstance());
     return OpenTelemetrySdk.builder()
         .setPropagators(propagators)
+        // The SDK creates real spans only when a span processor is registered.
+        .setTracerProvider(
+            SdkTracerProvider.builder()
+                .addSpanProcessor(SimpleSpanProcessor.create(SpanExporter.composite()))
+                .build())
         .setMeterProvider(sdkMeterProviderBuilder.build())
         .build();
   }

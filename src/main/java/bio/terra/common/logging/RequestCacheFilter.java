@@ -22,7 +22,7 @@ class RequestCacheFilter implements Filter {
   public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
       throws IOException, ServletException {
     ContentCachingRequestWrapper reqWrapper =
-        new ContentCachingRequestWrapper((HttpServletRequest) req);
+        new ContentCachingRequestWrapper((HttpServletRequest) req, Integer.MAX_VALUE);
     ContentCachingResponseWrapper resWrapper =
         new ContentCachingResponseWrapper((HttpServletResponse) res);
 
